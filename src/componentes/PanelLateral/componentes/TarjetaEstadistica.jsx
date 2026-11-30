@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatearNumero } from '../../../utilidades/formatoNumeros';
 
 /**
  * Tarjeta para mostrar estadísticas con icono
@@ -64,7 +65,7 @@ const TarjetaEstadistica = ({ icono, etiqueta, valor, color, pequeno }) => {
       <div className="stat-icon">{obtenerIcono()}</div>
       <div className="stat-label">{etiqueta}</div>
       <div className={`stat-value ${pequeno ? 'small' : ''} ${color}`}>
-        {valor}
+        {typeof valor === 'number' ? formatearNumero(valor, 2) : valor}
       </div>
     </div>
   );

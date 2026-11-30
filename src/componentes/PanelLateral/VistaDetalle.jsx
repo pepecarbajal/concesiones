@@ -3,6 +3,7 @@ import ControlesNavegacion from './componentes/ControlesNavegacion';
 import EtiquetaEstado from './componentes/EtiquetaEstado';
 import FilaInformacion from './componentes/FilaInformacion';
 import TarjetaFecha from './componentes/TarjetaFecha';
+import { formatearHectareas } from '../../utilidades/formatoNumeros';
 
 const numOrdenANombreArchivo = (numOrden) => {
   if (!numOrden) return null;
@@ -85,7 +86,7 @@ const ContenidoOrdenExploracion = ({ orden }) => {
         <FilaInformacion etiqueta="A Favor"         valor={orden.a_favor} />
         <FilaInformacion etiqueta="Municipio"       valor={orden.municipio} />
         <FilaInformacion etiqueta="Estado"          valor={orden.estado} />
-        <FilaInformacion etiqueta="Superficie"      valor={orden.superficie ? `${orden.superficie} ha` : null} />
+        <FilaInformacion etiqueta="Superficie"      valor={orden.superficie ? formatearHectareas(orden.superficie) : null} />
         <FilaInformacion etiqueta="Publicación DOF" valor={orden.publ_dof} />
       </div>
 
@@ -121,7 +122,7 @@ const ContenidoConcesion = ({ concesion }) => (
       <FilaInformacion etiqueta="Titulo"     valor={concesion.titulo} />
       <FilaInformacion etiqueta="Municipio"  valor={concesion.municipio} />
       <FilaInformacion etiqueta="Region"     valor={concesion.region || 'N/A'} />
-      <FilaInformacion etiqueta="Superficie" valor={concesion.superficie ? `${concesion.superficie} ha` : null} />
+      <FilaInformacion etiqueta="Superficie" valor={concesion.superficie ? formatearHectareas(concesion.superficie) : null} />
       {concesion.duracion && <FilaInformacion etiqueta="Duracion" valor={`${concesion.duracion} años`} />}
     </div>
 

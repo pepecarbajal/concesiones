@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { formatearNumero } from '../../utilidades/formatoNumeros';
 
 const SUPERFICIE_GUERRERO_HA = 6_364_100;
 const SUPERFICIE_MEXICO_HA   = 196_437_500;
@@ -19,7 +20,7 @@ const FilaRanking = ({
   const pctBarra  = (superficie / maxSup) * 100;
   const pctRef    = ((superficie / pctBase) * 100).toFixed(2);
   const pctTotal  = ((superficie / totalBase) * 100).toFixed(2);
-  const hectareas = Number(superficie.toFixed(0)).toLocaleString('es-MX');
+  const hectareas = formatearNumero(superficie, 0);
 
   return (
     <div style={{
@@ -90,7 +91,7 @@ const FilaOrden = ({ numero, orden, maxSup, color, index, animado }) => {
   const sup       = parseFloat(orden.superficie || 0);
   const pctBarra  = (sup / maxSup) * 100;
   const pctMexico = ((sup / SUPERFICIE_MEXICO_HA) * 100).toFixed(5);
-  const hectareas = Number(sup.toFixed(0)).toLocaleString('es-MX');
+  const hectareas = formatearNumero(sup, 0);
 
   return (
     <div style={{
@@ -378,7 +379,7 @@ const ModalEstadisticas = ({
       <ModalShell onCerrar={onCerrar} contexto={contexto} titulo="Estadísticas · Órdenes de Exploración">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', borderBottom: '1px solid #E7E3DA' }}>
           <KpiCell label="Órdenes"          value={datosOrdenes.arr.length} />
-          <KpiCell label="Superficie total"  value={`${Number(supTotal.toFixed(0)).toLocaleString('es-MX')} ha`} />
+          <KpiCell label="Superficie total"  value={`${formatearNumero(supTotal, 0)} ha`} />
           <KpiCell label="% de México"       value={`${((supTotal / SUPERFICIE_MEXICO_HA) * 100).toFixed(4)}%`} accent last />
         </div>
 
@@ -416,7 +417,7 @@ const ModalEstadisticas = ({
           <KpiCell
             label="% de Guerrero"
             value={`${kpisANP?.pctEstado ?? '0'}%`}
-            sub={`${Number((kpisANP?.superficie ?? 0).toFixed(0)).toLocaleString('es-MX')} ha`}
+            sub={`${formatearNumero(kpisANP?.superficie ?? 0, 0)} ha`}
             accent last
           />
         </div>
@@ -456,13 +457,13 @@ const ModalEstadisticas = ({
   return (
     <ModalShell onCerrar={onCerrar} contexto={contexto} titulo="Estadísticas Mineras">
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', borderBottom: '1px solid #E7E3DA' }}>
-        <KpiCell label="Registros"    value={kpis.total.toLocaleString('es-MX')} />
-        <KpiCell label="Vigentes"     value={kpis.vigentes.toLocaleString('es-MX')} />
+        <KpiCell label="Registros"    value={formatearNumero(kpis.total, 0)} />
+        <KpiCell label="Vigentes"     value={formatearNumero(kpis.vigentes, 0)} />
         <KpiCell label="Municipios"   value={kpis.municipios} />
         <KpiCell
           label="% de Guerrero"
           value={`${kpis.pctEstado}%`}
-          sub={`${Number(kpis.superficie.toFixed(0)).toLocaleString('es-MX')} ha`}
+          sub={`${formatearNumero(kpis.superficie, 0)} ha`}
           accent last
         />
       </div>

@@ -1,4 +1,5 @@
 import React, { memo } from 'react';
+import { formatearNumero } from '../../utilidades/formatoNumeros';
 
 /**
  * Componente para seleccionar el tipo de elementos a visualizar
@@ -25,7 +26,7 @@ const SelectorTipoElemento = memo(({
           </svg>
         </span>
         <span className="tipo-option-inline-label">Concesiones</span>
-        <span className="tipo-option-inline-count">{totalConcesiones}</span>
+        <span className="tipo-option-inline-count">{formatearNumero(totalConcesiones, 0)}</span>
       </button>
 
       <button
@@ -41,7 +42,7 @@ const SelectorTipoElemento = memo(({
           </svg>
         </span>
         <span className="tipo-option-inline-label">Órdenes</span>
-        <span className="tipo-option-inline-count">{totalOrdenes}</span>
+        <span className="tipo-option-inline-count">{formatearNumero(totalOrdenes, 0)}</span>
       </button>
     </div>
   );

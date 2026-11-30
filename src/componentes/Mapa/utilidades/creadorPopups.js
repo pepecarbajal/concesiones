@@ -1,3 +1,5 @@
+import { formatearHectareas } from '../../../utilidades/formatoNumeros';
+
 /**
  * Crea el contenido HTML para el popup de coordenadas
  * @param {Object} elemento - Elemento (concesión u orden de exploración)
@@ -58,7 +60,7 @@ const crearContenidoOrdenExploracion = (orden) => {
     </div>
     <div style="font-size: 11px; color: #374151; line-height: 1.6;">
       <div>Municipio: ${orden.municipio}</div>
-      <div>Superficie: ${orden.superficie} ha</div>
+      <div>Superficie: ${formatearHectareas(orden.superficie) || '—'}</div>
     </div>
   `;
 };

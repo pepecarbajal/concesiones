@@ -2,6 +2,7 @@ import React, { useMemo, useCallback, memo } from 'react';
 import TarjetaEstadistica from './componentes/TarjetaEstadistica';
 import ElementoLista from './componentes/ElementoLista';
 import { LIMITES_VISUALIZACION } from '../../utilidades/constantes';
+import { formatearNumero } from '../../utilidades/formatoNumeros';
 
 const CAT_INFO = {
   'RB':   { nombre: 'Reserva de Biosfera',              color: '#1E7B4F' },
@@ -53,16 +54,16 @@ const ListaANP = memo(({ anps, onSeleccionar }) => {
         .anp-lista-pdf-btn {
           display: inline-flex; align-items: center; gap: 4px;
           padding: 4px 10px;
-          background: #166534;
+          background: #B91C1C;
           color: white; border-radius: 6px; font-size: 11px; font-weight: 700;
           text-decoration: none; letter-spacing: 0.03em;
           transition: all 0.2s ease;
-          box-shadow: 0 2px 6px rgba(22, 101, 52, 0.25);
+          box-shadow: 0 2px 6px rgba(185, 28, 28, 0.25);
           flex-shrink: 0; white-space: nowrap;
         }
         .anp-lista-pdf-btn:hover {
-          background: #14532d;
-          box-shadow: 0 3px 10px rgba(22, 101, 52, 0.4);
+          background: #991B1B;
+          box-shadow: 0 3px 10px rgba(185, 28, 28, 0.4);
           transform: translateY(-1px);
         }
         .anp-item-footer {
@@ -80,7 +81,7 @@ const ListaANP = memo(({ anps, onSeleccionar }) => {
         {anps.map((anp) => {
           const cat = CAT_INFO[anp.CAT_MANEJO] || { nombre: anp.CAT_MANEJO || 'ANP', color: '#6b7280' };
           const sup = anp.SUPERFICIE
-            ? Number(parseFloat(anp.SUPERFICIE).toFixed(0)).toLocaleString('es-MX') + ' ha'
+            ? formatearNumero(anp.SUPERFICIE, 0) + ' ha'
             : '—';
 
           return (
@@ -140,7 +141,7 @@ const EstadisticasANP = memo(({ anps }) => {
       <TarjetaEstadistica
         icono="area"
         etiqueta="Superficie"
-        valor={`${Number(stats.supTotal.toFixed(0)).toLocaleString('es-MX')} ha`}
+        valor={`${formatearNumero(stats.supTotal, 0)} ha`}
         color="color-orange"
         pequeno
       />
@@ -187,9 +188,9 @@ const VistaLista = memo(({
     const municipiosUnicos   = new Set(elementos.map(e => e.municipio)).size;
     const elementosVigentes  = elementos.filter(e => e.estado === 'Vigente').length;
     const elementosCancelados = elementos.filter(e => e.estado === 'Cancelado').length;
-    const superficieTotal    = elementos.reduce(
+    const superficieTotal    = formatearNumero(elementos.reduce(
       (suma, e) => suma + parseFloat(e.superficie || 0), 0
-    ).toFixed(0);
+    ), 0);
     return { totalElementos, municipiosUnicos, elementosVigentes, elementosCancelados, superficieTotal };
   }, [elementos]);
 
@@ -201,6 +202,8 @@ const VistaLista = memo(({
   const hayMasElementos      = elementos.length > LIMITES_VISUALIZACION.maximoElementosLista;
   const manejarClickElemento = useCallback((el) => onSeleccionarElemento(el), [onSeleccionarElemento]);
   const esANP                = tipoElemento === 'areas_naturales';
+  // En concesiones, la lista solo se muestra cuando hay algún filtro o búsqueda activa
+  const ocultarLista         = tipoElemento === 'concesiones' && !hayFiltrosActivos;
 
   const headerInfo = TIPO_HEADER[tipoElemento] || TIPO_HEADER.concesiones;
 
@@ -246,10 +249,23 @@ const VistaLista = memo(({
             <TarjetaEstadistica icono="area"     etiqueta="Superficie"  valor={`${estadisticas.superficieTotal} ha`} color="color-orange" pequeno />
           </div>
           <div>
-            {estadisticas.totalElementos > 0 ? (
+            {ocultarLista ? (
+              <div className="empty-state">
+                <div className="empty-state-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                  </svg>
+                </div>
+                <h3>Filtra para ver la lista</h3>
+                <p>
+                  Usa la búsqueda o los filtros (región, municipio, estado o año)
+                  <br />para ver la lista de concesiones.
+                </p>
+              </div>
+            ) : estadisticas.totalElementos > 0 ? (
               <>
                 <h3 className="concesiones-list-header">
-                  Elementos visibles ({estadisticas.totalElementos})
+                  Elementos visibles ({formatearNumero(estadisticas.totalElementos, 0)})
                 </h3>
                 <div className="concesiones-list">
                   {elementosMostrados.map(elemento => (
@@ -261,7 +277,7 @@ const VistaLista = memo(({
                   ))}
                   {hayMasElementos && (
                     <div className="list-footer">
-                      Mostrando {LIMITES_VISUALIZACION.maximoElementosLista} de {estadisticas.totalElementos} elementos
+                      Mostrando {formatearNumero(LIMITES_VISUALIZACION.maximoElementosLista, 0)} de {formatearNumero(estadisticas.totalElementos, 0)} elementos
                     </div>
                   )}
                 </div>

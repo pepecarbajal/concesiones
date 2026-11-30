@@ -1,6 +1,7 @@
 import React from 'react';
 import ControlesNavegacion from './componentes/ControlesNavegacion';
 import FilaInformacion from './componentes/FilaInformacion';
+import { formatearNumero } from '../../utilidades/formatoNumeros';
 
 const CATEGORIAS = {
   'RB':   { nombre: 'Reserva de Biosfera',              color: '#1E7B4F', bg: '#E4F1EA', border: '#C4DECB' },
@@ -26,7 +27,7 @@ const formatearFecha = (fechaISO) => {
 
 const formatearSuperficie = (sup) => {
   if (!sup && sup !== 0) return 'N/D';
-  return Number(parseFloat(sup).toFixed(2)).toLocaleString('es-MX') + ' ha';
+  return formatearNumero(sup, 2) + ' ha';
 };
 
 const BtnDescargaPDF = ({ pdfUrl, nombreAnp, idAnp }) => {
@@ -38,17 +39,17 @@ const BtnDescargaPDF = ({ pdfUrl, nombreAnp, idAnp }) => {
         .btn-anp-pdf {
           display: flex; align-items: center; justify-content: center; gap: 8px;
           width: 100%; padding: 14px 20px;
-          background: #166534;
+          background: #B91C1C;
           color: white; text-align: center; border-radius: 12px;
           text-decoration: none; font-weight: 600; font-size: 14px;
           transition: all 0.2s;
-          box-shadow: 0 4px 12px rgba(22, 101, 52, 0.3);
+          box-shadow: 0 4px 12px rgba(185, 28, 28, 0.3);
           border: none; cursor: pointer; font-family: inherit;
         }
         .btn-anp-pdf:hover {
           transform: translateY(-1px);
-          box-shadow: 0 6px 18px rgba(21, 128, 61, 0.45);
-          background: #14532d;
+          box-shadow: 0 6px 18px rgba(185, 28, 28, 0.45);
+          background: #991B1B;
         }
         .btn-anp-pdf:active { transform: translateY(0); }
         .btn-anp-pdf-wrap { margin-top: 20px; }

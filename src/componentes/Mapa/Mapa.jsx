@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useCallback, memo, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import { formatearNumero } from '../../utilidades/formatoNumeros';
 import { COORDENADAS_REGIONES, NIVELES_ZOOM, LIMITES_VISUALIZACION } from '../../utilidades/constantes';
 import { crearMarcadorConcesion, crearMarcadorOrden } from './utilidades/creadorMarcadores';
 import { crearContenidoPopup } from './utilidades/creadorPopups';
@@ -48,7 +49,7 @@ const formatearFecha = (fechaISO) => {
 
 const formatearSuperficie = (sup) => {
   if (!sup) return 'N/D';
-  return Number(parseFloat(sup).toFixed(2)).toLocaleString('es-MX') + ' ha';
+  return formatearNumero(sup, 2) + ' ha';
 };
 
 const crearPopupANP = (props) => {

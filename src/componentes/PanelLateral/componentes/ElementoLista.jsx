@@ -1,4 +1,5 @@
 import React, { memo } from 'react';
+import { formatearHectareas } from '../../../utilidades/formatoNumeros';
 
 /**
  * Elemento individual clickeable en la lista de concesiones/órdenes
@@ -28,7 +29,7 @@ const ElementoLista = memo(({ elemento, onClick }) => {
       <div className="concesion-details">
         <span>{elemento.municipio || '—'}</span>
         <span className="detail-separator">•</span>
-        <span>{elemento.superficie || '—'} ha</span>
+        <span>{formatearHectareas(elemento.superficie) || '— ha'}</span>
         {esOrden && (
           <>
             <span className="detail-separator">•</span>
