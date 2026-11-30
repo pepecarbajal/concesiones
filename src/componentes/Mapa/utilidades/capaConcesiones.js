@@ -37,8 +37,29 @@ export const tienePoligono = (titulo) =>
 const primeraCapaDeEtiquetas = (mapa) =>
   mapa.getStyle()?.layers?.find(l => l.type === 'symbol')?.id;
 
+// Capas que ya vienen en el estilo de Mapbox Studio (VITE_MAPBOX_STYLE) y que
+// también dibujan concesiones. Sin esto se verían TODAS, aunque haya filtros.
+const capasConcesionDelEstilo = new WeakMap();
+
+const detectarCapasConcesionDelEstilo = (mapa) => {
+  const propias = new Set([CONCESIONES_FILL_ID, CONCESIONES_LINE_ID]);
+  const capas = (mapa.getStyle()?.layers || []).filter(l => {
+    if (propias.has(l.id) || l.source === CONCESIONES_SOURCE_ID) return false;
+    const sourceLayer = l['source-layer'] || '';
+    return /concesi/i.test(l.id) || /concesi/i.test(sourceLayer) ||
+      (SOURCE_LAYER && sourceLayer === SOURCE_LAYER);
+  }).map(l => l.id);
+  if (capas.length) {
+    console.info('[concesiones] Capas del estilo que se filtrarán junto con la app:', capas);
+  }
+  return capas;
+};
+
 export const agregarCapaConcesiones = (mapa) => {
   if (!mapa || mapa.getSource(CONCESIONES_SOURCE_ID)) return;
+
+  // Se detectan antes de agregar las capas propias
+  capasConcesionDelEstilo.set(mapa, detectarCapasConcesionDelEstilo(mapa));
 
   mapa.addSource(CONCESIONES_SOURCE_ID, USA_TILESET
     ? { type: 'vector', url: `mapbox://${TILESET}` }
@@ -88,6 +109,15 @@ export const actualizarCapaConcesiones = (mapa, elementos, tituloSeleccionado = 
   mapa.setFilter(CONCESIONES_FILL_ID, filtro);
   mapa.setFilter(CONCESIONES_LINE_ID, filtro);
 
+  // Mismo filtro para las capas de concesiones del estilo de Mapbox Studio
+  (capasConcesionDelEstilo.get(mapa) || []).forEach(id => {
+    try {
+      if (mapa.getLayer(id)) mapa.setFilter(id, filtro);
+    } catch (err) {
+      console.warn(`[concesiones] No se pudo filtrar la capa del estilo "${id}":`, err?.message || err);
+    }
+  });
+
   const esNoVigente = ['in', TITULO, ['literal', noVigentes]];
   const esSel       = ['==', TITULO, sel];
 
@@ -99,12 +129,32 @@ export const actualizarCapaConcesiones = (mapa, elementos, tituloSeleccionado = 
   mapa.setPaintProperty(CONCESIONES_LINE_ID, 'line-width', ['case', esSel, 3, 1.2]);
 };
 
+/**
+ * Capas en las que un clic selecciona una concesión: la propia de la app y
+ * las de concesiones que vengan en el estilo de Mapbox Studio.
+ */
+export const obtenerCapasClicConcesiones = (mapa) => {
+  if (!mapa) return [];
+  return [CONCESIONES_FILL_ID, ...(capasConcesionDelEstilo.get(mapa) || [])]
+    .filter(id => { try { return !!mapa.getLayer(id); } catch { return false; } });
+};
+
 export const configurarEventosConcesiones = (mapa, onClick) => {
   if (!mapa) return;
-  mapa.on('mouseenter', CONCESIONES_FILL_ID, () => { mapa.getCanvas().style.cursor = 'pointer'; });
-  mapa.on('mouseleave', CONCESIONES_FILL_ID, () => { mapa.getCanvas().style.cursor = ''; });
-  mapa.on('click', CONCESIONES_FILL_ID, (e) => {
-    const f = e.features?.[0];
-    if (f) onClick(Number(f.properties[CAMPO_TITULO]));
+
+  obtenerCapasClicConcesiones(mapa).forEach(id => {
+    mapa.on('mouseenter', id, () => { mapa.getCanvas().style.cursor = 'pointer'; });
+    mapa.on('mouseleave', id, () => { mapa.getCanvas().style.cursor = ''; });
+  });
+
+  // Un solo manejador para todas las capas, así un clic selecciona una sola vez
+  mapa.on('click', (e) => {
+    const capas = obtenerCapasClicConcesiones(mapa);
+    if (!capas.length) return;
+    const features = mapa.queryRenderedFeatures(e.point, { layers: capas });
+    const titulo = features
+      .map(f => Number(f.properties?.[CAMPO_TITULO]))
+      .find(t => Number.isFinite(t) && t > 0);
+    if (titulo != null) onClick(titulo);
   });
 };

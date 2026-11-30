@@ -156,14 +156,21 @@ function MapaApp({ tipoInicial, visible, onRegresarLanding, onLogout }) {
     setSelectedEstado(''); setSearchTerm(''); setActiveSearchTerm('');
   }, []);
 
-  const manejarSeleccionElemento = useCallback((elemento) => {
+  // desdeMapa: el clic vino de un polígono/marcador → se abre el panel con la información.
+  // Desde la lista (móvil) se cierra el panel para ver el elemento en el mapa.
+  const manejarSeleccionElemento = useCallback((elemento, { desdeMapa = false } = {}) => {
     const indice = filteredConcesiones.findIndex(c =>
       elemento.tipo === 'orden_exploracion'
         ? c.num_orden === elemento.num_orden
         : c.titulo === elemento.titulo
     );
-    setCurrentIndex(indice); setSelectedConcesion(elemento);
-    if (isMobile) setPanelVisible(false);
+    setCurrentIndex(Math.max(indice, 0)); setSelectedConcesion(elemento);
+    if (desdeMapa) {
+      setPanelVisible(true);
+      if (isMobile) setFiltersVisible(false);
+    } else if (isMobile) {
+      setPanelVisible(false);
+    }
   }, [filteredConcesiones, isMobile]);
 
   const manejarSeleccionANP = useCallback((anp) => {

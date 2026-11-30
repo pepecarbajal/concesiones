@@ -18,7 +18,7 @@ import {
   actualizarCapaConcesiones,
   configurarEventosConcesiones,
   tienePoligono,
-  CONCESIONES_FILL_ID
+  obtenerCapasClicConcesiones
 } from './utilidades/capaConcesiones';
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN;
@@ -319,8 +319,9 @@ const Mapa = memo(({
     mapa.current.on('click', ANP_FILL_ID, (e) => {
       if (!e.features || e.features.length === 0) return;
       // Si el clic cae en el polígono de una concesión, manda la concesión
-      if (mapa.current.getLayer(CONCESIONES_FILL_ID) &&
-          mapa.current.queryRenderedFeatures(e.point, { layers: [CONCESIONES_FILL_ID] }).length > 0) return;
+      const capasConcesion = obtenerCapasClicConcesiones(mapa.current);
+      if (capasConcesion.length &&
+          mapa.current.queryRenderedFeatures(e.point, { layers: capasConcesion }).length > 0) return;
       // Cerrar popup de coordenadas si está abierto
       if (popupCoordenadas.current) {
         popupCoordenadas.current.remove();
@@ -362,7 +363,7 @@ const Mapa = memo(({
           const orden = elementosFiltrados.find(e =>
             e.tipo === 'orden_exploracion' && e.num_orden === propiedades.num_orden
           );
-          if (orden) onSeleccionarElemento(orden);
+          if (orden) onSeleccionarElemento(orden, { desdeMapa: true });
         });
       }
 
@@ -375,7 +376,8 @@ const Mapa = memo(({
         const concesion = elementosRef.current.find(e =>
           e.tipo !== 'orden_exploracion' && Number(e.titulo) === titulo
         );
-        if (concesion) onSeleccionarRef.current(concesion);
+        // desdeMapa: abre el panel con la información de la concesión
+        if (concesion) onSeleccionarRef.current(concesion, { desdeMapa: true });
       });
       actualizarCapaConcesiones(mapa.current, elementosRef.current, tituloSeleccionado());
 
@@ -384,7 +386,7 @@ const Mapa = memo(({
         // Si el clic fue sobre una capa interactiva (ANP fill o polígono orden),
         // esos handlers ya se encargaron; aquí solo actuamos en clics "libres".
         const featuresBajoClick = mapa.current.queryRenderedFeatures(e.point, {
-          layers: [ANP_FILL_ID, 'ordenes-poligonos-relleno', CONCESIONES_FILL_ID].filter(id => {
+          layers: [ANP_FILL_ID, 'ordenes-poligonos-relleno', ...obtenerCapasClicConcesiones(mapa.current)].filter(id => {
             try { return !!mapa.current.getLayer(id); } catch { return false; }
           })
         });
@@ -592,7 +594,7 @@ const Mapa = memo(({
 
       elementoDOM.addEventListener('click', (e) => {
         e.stopPropagation(); // evita que dispare el click "vacío" del mapa
-        onSeleccionarElemento(elemento);
+        onSeleccionarElemento(elemento, { desdeMapa: true });
       });
       return marcador;
     });
