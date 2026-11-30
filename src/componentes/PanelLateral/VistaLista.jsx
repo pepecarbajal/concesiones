@@ -135,11 +135,10 @@ const EstadisticasANP = memo(({ anps }) => {
 
   return (
     <div className="stats-grid">
-      <TarjetaEstadistica icono="chart"    etiqueta="Total ANP"   valor={stats.total}            color="color-green"  />
-      <TarjetaEstadistica icono="building" etiqueta="Municipios"  valor={stats.municipiosUnicos}  color="color-violet" />
-      <TarjetaEstadistica icono="check"    etiqueta="Categorías"  valor={stats.categorias}        color="color-purple" />
+      <TarjetaEstadistica etiqueta="Total ANP"   valor={stats.total}            color="color-green"  />
+      <TarjetaEstadistica etiqueta="Municipios"  valor={stats.municipiosUnicos}  color="color-violet" />
+      <TarjetaEstadistica etiqueta="Categorías"  valor={stats.categorias}        color="color-purple" />
       <TarjetaEstadistica
-        icono="area"
         etiqueta="Superficie"
         valor={`${formatearNumero(stats.supTotal, 0)} ha`}
         color="color-orange"
@@ -242,20 +241,15 @@ const VistaLista = memo(({
       ) : (
         <div className="scrollable-content-list">
           <div className="stats-grid">
-            <TarjetaEstadistica icono="chart"    etiqueta="Total"       valor={estadisticas.totalElementos}      color="color-purple" />
-            <TarjetaEstadistica icono="building" etiqueta="Municipios"  valor={estadisticas.municipiosUnicos}    color="color-violet" />
-            <TarjetaEstadistica icono="check"    etiqueta="Vigentes"    valor={estadisticas.elementosVigentes}   color="color-green"  />
-            <TarjetaEstadistica icono="x"        etiqueta="Cancelados"  valor={estadisticas.elementosCancelados}  color="color-red"    />
-            <TarjetaEstadistica icono="area"     etiqueta="Superficie"  valor={`${estadisticas.superficieTotal} ha`} color="color-orange" pequeno />
+            <TarjetaEstadistica etiqueta="Total"       valor={estadisticas.totalElementos}      color="color-purple" />
+            <TarjetaEstadistica etiqueta="Municipios"  valor={estadisticas.municipiosUnicos}    color="color-violet" />
+            <TarjetaEstadistica etiqueta="Vigentes"    valor={estadisticas.elementosVigentes}   color="color-green"  />
+            <TarjetaEstadistica etiqueta="Cancelados"  valor={estadisticas.elementosCancelados}  color="color-red"    />
+            <TarjetaEstadistica etiqueta="Superficie"  valor={`${estadisticas.superficieTotal} ha`} color="color-orange" pequeno />
           </div>
           <div>
             {ocultarLista ? (
               <div className="empty-state">
-                <div className="empty-state-icon">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                  </svg>
-                </div>
                 <h3>Filtra para ver la lista</h3>
                 <p>
                   Usa la búsqueda o los filtros (región, municipio, estado o año)
