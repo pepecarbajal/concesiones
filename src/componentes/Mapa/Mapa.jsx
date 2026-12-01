@@ -18,8 +18,23 @@ import {
   actualizarCapaConcesiones,
   configurarEventosConcesiones,
   tienePoligono,
-  obtenerCapasClicConcesiones
+  obtenerCapasClicConcesiones,
+  obtenerEncuadreConcesion
 } from './utilidades/capaConcesiones';
+
+// Agrega un elemento a unos límites: si es concesión con polígono usa su dibujo,
+// si no, su punto de la base de datos
+const extenderLimites = (limites, elemento) => {
+  const encuadre = elemento.tipo !== 'orden_exploracion'
+    ? obtenerEncuadreConcesion(elemento.titulo)
+    : null;
+  if (encuadre) {
+    limites.extend(encuadre.bounds[0]);
+    limites.extend(encuadre.bounds[1]);
+  } else if (elemento.coords) {
+    limites.extend(elemento.coords);
+  }
+};
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN;
 
@@ -497,13 +512,13 @@ const Mapa = memo(({
   }, [anpSeleccionada]);
 
   // ── Popup concesiones / órdenes ──
-  const mostrarPopupCoordenadas = useCallback((elemento) => {
+  const mostrarPopupCoordenadas = useCallback((elemento, posicion = null) => {
     cerrarTodosLosPopups(popupCoordenadas, popupANP);
     popupCoordenadas.current = new mapboxgl.Popup({
       closeButton: true, closeOnClick: false,
       offset: 25, className: 'coordinates-popup'
     })
-      .setLngLat(elemento.coords)
+      .setLngLat(posicion || elemento.coords)
       .setHTML(crearContenidoPopup(elemento))
       .addTo(mapa.current);
   }, []);
@@ -511,10 +526,18 @@ const Mapa = memo(({
   const navegarAElemento = useCallback((elemento) => {
     if (!mapa.current || !elemento) return;
     const esOrden = elemento.tipo === 'orden_exploracion';
+    const encuadre = esOrden ? null : obtenerEncuadreConcesion(elemento.titulo);
 
     if (esOrden && elemento.coordenadasPoligono?.length > 0) {
       ajustarVistaAPoligono(mapa.current, elemento.coordenadasPoligono, 80);
       resaltarPoligono(mapa.current, elemento.num_orden);
+    } else if (encuadre) {
+      // Concesión con polígono: se encuadra el dibujo completo
+      mapa.current.fitBounds(encuadre.bounds, {
+        padding: 80,
+        maxZoom: NIVELES_ZOOM.concesion,
+        duration: 1500
+      });
     } else {
       mapa.current.flyTo({
         center: elemento.coords,
@@ -523,7 +546,7 @@ const Mapa = memo(({
       });
       if (esOrden) quitarResaltadoPoligonos(mapa.current);
     }
-    mostrarPopupCoordenadas(elemento);
+    mostrarPopupCoordenadas(elemento, encuadre?.centro);
   }, [mostrarPopupCoordenadas]);
 
   useEffect(() => {
@@ -560,7 +583,7 @@ const Mapa = memo(({
     const items = elementosFiltrados.filter(e => e.municipio === municipioSeleccionado);
     if (items.length > 0) {
       const limites = new mapboxgl.LngLatBounds();
-      items.forEach(e => limites.extend(e.coords));
+      items.forEach(e => extenderLimites(limites, e));
       mapa.current.fitBounds(limites, {
         padding: LIMITES_VISUALIZACION.paddingMunicipio,
         maxZoom: NIVELES_ZOOM.municipio
@@ -608,7 +631,7 @@ const Mapa = memo(({
       terminoBusqueda.length === 0
     ) {
       const limites = new mapboxgl.LngLatBounds();
-      elementosFiltrados.forEach(e => limites.extend(e.coords));
+      elementosFiltrados.forEach(e => extenderLimites(limites, e));
       mapa.current.fitBounds(limites, {
         padding: LIMITES_VISUALIZACION.paddingMapa,
         maxZoom: NIVELES_ZOOM.general

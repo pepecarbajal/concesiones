@@ -34,6 +34,81 @@ const TITULOS_CON_POLIGONO = USA_TILESET
 export const tienePoligono = (titulo) =>
   TITULOS_CON_POLIGONO === null || TITULOS_CON_POLIGONO.has(Number(titulo));
 
+// ── Encuadre por polígono ──────────────────────────────────────────────────
+// El punto (latitud/longitud) de la base no siempre cae dentro del polígono,
+// así que para centrar el mapa se usa el dibujo de la concesión.
+const anillosExteriores = (geometria) => {
+  if (!geometria) return [];
+  if (geometria.type === 'Polygon') return [geometria.coordinates[0]];
+  if (geometria.type === 'MultiPolygon') return geometria.coordinates.map(p => p[0]);
+  return [];
+};
+
+const dentroDeAnillo = ([x, y], anillo) => {
+  let dentro = false;
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const [xi, yi] = anillo[i];
+    const [xj, yj] = anillo[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dentro = !dentro;
+  }
+  return dentro;
+};
+
+// Punto que queda dentro del polígono (para el popup), aunque sea cóncavo
+const puntoInterior = (anillo) => {
+  const n = anillo.length;
+  const promedio = [
+    anillo.reduce((s, p) => s + p[0], 0) / n,
+    anillo.reduce((s, p) => s + p[1], 0) / n,
+  ];
+  if (dentroDeAnillo(promedio, anillo)) return promedio;
+
+  // Si el promedio cae fuera, se toma el centro del tramo horizontal más ancho
+  const y = promedio[1];
+  const cruces = [];
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const [xi, yi] = anillo[i];
+    const [xj, yj] = anillo[j];
+    if ((yi > y) !== (yj > y)) cruces.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
+  }
+  cruces.sort((a, b) => a - b);
+  let mejor = null;
+  for (let k = 0; k + 1 < cruces.length; k += 2) {
+    const ancho = cruces[k + 1] - cruces[k];
+    if (!mejor || ancho > mejor.ancho) mejor = { ancho, x: (cruces[k] + cruces[k + 1]) / 2 };
+  }
+  return mejor ? [mejor.x, y] : anillo[0];
+};
+
+const ENCUADRES = new Map(); // titulo -> { bounds, centro }
+if (!USA_TILESET) {
+  const anillosPorTitulo = new Map();
+  poligonosLocales.features.forEach(f => {
+    const titulo = Number(f.properties.titulo);
+    if (!anillosPorTitulo.has(titulo)) anillosPorTitulo.set(titulo, []);
+    anillosPorTitulo.get(titulo).push(...anillosExteriores(f.geometry));
+  });
+  anillosPorTitulo.forEach((anillos, titulo) => {
+    if (!anillos.length) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let mayor = anillos[0];
+    anillos.forEach(anillo => {
+      anillo.forEach(([x, y]) => {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      });
+      if (anillo.length > mayor.length) mayor = anillo;
+    });
+    ENCUADRES.set(titulo, {
+      bounds: [[minX, minY], [maxX, maxY]],
+      centro: puntoInterior(mayor),
+    });
+  });
+}
+
+/** Límites y punto interior del polígono de una concesión (o null si no tiene) */
+export const obtenerEncuadreConcesion = (titulo) => ENCUADRES.get(Number(titulo)) || null;
+
 const primeraCapaDeEtiquetas = (mapa) =>
   mapa.getStyle()?.layers?.find(l => l.type === 'symbol')?.id;
 

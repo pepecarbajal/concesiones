@@ -45,6 +45,44 @@ export const convertirDMSaDecimal = (dms) => {
   return decimal;
 };
 
+// ============================================================================
+// Unificación de municipios: en la base un mismo municipio puede venir escrito
+// distinto ("Taxco de Alarcón", "Taxco De Alarcon", "TAXCO DE ALARCON").
+// Se agrupan sin importar mayúsculas, acentos ni espacios y se usa la escritura
+// más frecuente (en empate, la que tiene minúsculas y acentos).
+// ============================================================================
+const claveTexto = (texto) => String(texto || '')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\s+/g, ' ').trim().toLowerCase();
+
+const limpiarEspacios = (texto) => String(texto).replace(/\s+/g, ' ').trim();
+
+const puntajeEscritura = (texto) =>
+  (texto !== texto.toUpperCase() ? 2 : 0) + (/[áéíóúñü]/i.test(texto) ? 1 : 0);
+
+export const crearNormalizadorMunicipios = (datos) => {
+  const grupos = new Map(); // clave -> Map(escritura -> veces)
+  for (let i = 0; i < datos.length; i++) {
+    const municipio = datos[i].municipio;
+    if (!municipio) continue;
+    const clave = claveTexto(municipio);
+    const escritura = limpiarEspacios(municipio);
+    if (!grupos.has(clave)) grupos.set(clave, new Map());
+    const conteo = grupos.get(clave);
+    conteo.set(escritura, (conteo.get(escritura) || 0) + 1);
+  }
+
+  const canonico = new Map();
+  grupos.forEach((conteo, clave) => {
+    const [mejor] = [...conteo.entries()].sort((a, b) =>
+      b[1] - a[1] || puntajeEscritura(b[0]) - puntajeEscritura(a[0])
+    )[0];
+    canonico.set(clave, mejor);
+  });
+
+  return (municipio) => (municipio ? canonico.get(claveTexto(municipio)) || municipio : municipio);
+};
+
 /**
  * Procesa los datos de concesiones mineras y convierte sus coordenadas
  * OPTIMIZADO: Solo filtra null al final, reduce operaciones
@@ -53,6 +91,7 @@ export const convertirDMSaDecimal = (dms) => {
  */
 export const procesarConcesiones = (datos) => {
   const resultado = [];
+  const normalizarMunicipio = crearNormalizadorMunicipios(datos);
   
   for (let i = 0; i < datos.length; i++) {
     const concesion = datos[i];
@@ -63,6 +102,7 @@ export const procesarConcesiones = (datos) => {
     if (longitud !== null && latitud !== null) {
       resultado.push({
         ...concesion,
+        municipio: normalizarMunicipio(concesion.municipio),
         coords: [longitud, latitud]
       });
     }
