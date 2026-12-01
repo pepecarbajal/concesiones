@@ -11,7 +11,6 @@ import PanelLateral from './componentes/PanelLateral/PanelLateral';
 import BotonesMovil from './componentes/BotonesMovil/BotonesMovil';
 import ModalEstadisticas from './componentes/ModalEstadisticas/ModalEstadisticas';
 import LandingPage from './componentes/LandingPage/LandingPage';
-import LoginPage from './componentes/LoginPage/LoginPage';
 
 import { procesarConcesiones, procesarOrdenesExploracion } from './utilidades/procesadorDatos';
 
@@ -46,7 +45,7 @@ const buscarEnElemento = (elemento, termino) => {
 };
 
 // ── MapaApp ───────────────────────────────────────────────────────────────────
-function MapaApp({ tipoInicial, visible, onRegresarLanding, onLogout }) {
+function MapaApp({ tipoInicial, visible, onRegresarLanding }) {
   const [selectedEstado, setSelectedEstado]       = useState('');
   const [selectedRegion, setSelectedRegion]       = useState('');
   const [selectedMunicipio, setSelectedMunicipio] = useState('');
@@ -224,14 +223,6 @@ function MapaApp({ tipoInicial, visible, onRegresarLanding, onLogout }) {
         <div className="app-header-brand">
           <h1 className="app-header-title">Información Minera del Estado de Guerrero</h1>
         </div>
-        <div className="app-header-actions">
-          <button className="btn-salir" onClick={onLogout} title="Cerrar sesión">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
-            </svg>
-            <span className="btn-salir-label">Salir</span>
-          </button>
-        </div>
       </header>
 
       {/* En móvil, el botón de filtros solo aparece en la vista de concesiones */}
@@ -322,15 +313,10 @@ function MapaApp({ tipoInicial, visible, onRegresarLanding, onLogout }) {
 
 // ── Root App ──────────────────────────────────────────────────────────────────
 function App() {
-  const [view, setView]               = useState('login');
+  const [view, setView]               = useState('landing');
   const [tipoInicial, setTipoInicial] = useState('concesiones');
   const [transitioning, setTransitioning] = useState(false);
   const [mapaListo, setMapaListo]     = useState(false);
-
-  const handleLoginExitoso = useCallback(() => {
-    setTransitioning(true);
-    setTimeout(() => { setView('landing'); setTransitioning(false); }, 400);
-  }, []);
 
   const handleEnterMap = useCallback((tipo) => {
     setTipoInicial(tipo || 'concesiones');
@@ -343,11 +329,6 @@ function App() {
     setTimeout(() => { setView('landing'); setTransitioning(false); }, 500);
   }, []);
 
-  const handleLogout = useCallback(async () => {
-    try { await fetch('/api/logout', { credentials: 'same-origin' }); } catch { /* ignorar */ }
-    setView('login'); setMapaListo(false);
-  }, []);
-
   return (
     <>
       <style>{`
@@ -357,7 +338,7 @@ function App() {
           opacity: 0; transition: opacity 0.5s ease;
         }
         .view-transition.active { opacity: 1; }
-        .btn-regresar, .btn-salir {
+        .btn-regresar {
           display: flex; align-items: center; gap: 6px;
           padding: 7px 14px; background: var(--acento-claro);
           border: 1px solid var(--hairline); border-radius: 9px;
@@ -368,15 +349,9 @@ function App() {
         .btn-regresar:hover { background: var(--superficie); border-color: #D7DEE3; transform: translateX(-2px); }
         .btn-regresar svg { flex-shrink: 0; transition: transform 0.2s ease; }
         .btn-regresar:hover svg { transform: translateX(-2px); }
-        .app-header-actions { margin-left: auto; display: flex; align-items: center; flex-shrink: 0; }
-        .btn-salir { color: var(--tinta-2); }
-        .btn-salir:hover {
-          background: rgba(220, 38, 38, 0.07); border-color: rgba(220, 38, 38, 0.3);
-          color: #B91C1C; transform: translateY(-1px);
-        }
         @media (max-width: 768px) {
-          .btn-regresar-label, .btn-salir-label { display: none; }
-          .btn-regresar, .btn-salir { padding: 7px 10px; }
+          .btn-regresar-label { display: none; }
+          .btn-regresar { padding: 7px 10px; }
         }
         .panel-btn-estadisticas {
           display: flex; align-items: center; justify-content: center; gap: 7px;
@@ -391,8 +366,6 @@ function App() {
 
       <div className={`view-transition ${transitioning ? 'active' : ''}`} />
 
-      {view === 'login' && <LoginPage onLoginExitoso={handleLoginExitoso} />}
-
       <div style={{ display: view === 'landing' ? 'block' : 'none' }}>
         <LandingPage onEnterMap={handleEnterMap} />
       </div>
@@ -402,7 +375,6 @@ function App() {
           tipoInicial={tipoInicial}
           visible={view === 'map'}
           onRegresarLanding={handleRegresarLanding}
-          onLogout={handleLogout}
         />
       )}
     </>
