@@ -123,9 +123,11 @@ const detectarCapasConcesionDelEstilo = (mapa) => {
     const sourceLayer = l['source-layer'] || '';
     return /concesi/i.test(l.id) || /concesi/i.test(sourceLayer) ||
       (SOURCE_LAYER && sourceLayer === SOURCE_LAYER);
-  }).map(l => l.id);
+  }).map(l => ({ id: l.id, filtroOriginal: l.filter || null }));
   if (capas.length) {
-    console.info('[concesiones] Capas del estilo que se filtrarán junto con la app:', capas);
+    console.info('[concesiones] Capas del estilo que se filtrarán junto con la app:', capas.map(c => c.id));
+  } else {
+    console.info('[concesiones] El estilo no tiene capas de concesiones; se usan los colores de la app.');
   }
   return capas;
 };
@@ -184,14 +186,28 @@ export const actualizarCapaConcesiones = (mapa, elementos, tituloSeleccionado = 
   mapa.setFilter(CONCESIONES_FILL_ID, filtro);
   mapa.setFilter(CONCESIONES_LINE_ID, filtro);
 
-  // Mismo filtro para las capas de concesiones del estilo de Mapbox Studio
-  (capasConcesionDelEstilo.get(mapa) || []).forEach(id => {
+  // Mismo filtro para las capas de concesiones del estilo de Mapbox Studio,
+  // conservando el filtro que ya traigan (p. ej. una capa solo para vigentes)
+  const capasEstilo = capasConcesionDelEstilo.get(mapa) || [];
+  capasEstilo.forEach(({ id, filtroOriginal }) => {
+    if (!mapa.getLayer(id)) return;
     try {
-      if (mapa.getLayer(id)) mapa.setFilter(id, filtro);
-    } catch (err) {
-      console.warn(`[concesiones] No se pudo filtrar la capa del estilo "${id}":`, err?.message || err);
+      mapa.setFilter(id, filtroOriginal ? ['all', filtroOriginal, filtro] : filtro);
+    } catch {
+      try { mapa.setFilter(id, filtro); }
+      catch (err) {
+        console.warn(`[concesiones] No se pudo filtrar la capa del estilo "${id}":`, err?.message || err);
+      }
     }
   });
+
+  // Si el estilo de Mapbox ya dibuja las concesiones, se respetan sus colores:
+  // la capa de la app queda invisible (solo sirve para filtrar y detectar clics)
+  if (capasEstilo.length > 0) {
+    mapa.setPaintProperty(CONCESIONES_FILL_ID, 'fill-opacity', 0);
+    mapa.setPaintProperty(CONCESIONES_LINE_ID, 'line-opacity', 0);
+    return;
+  }
 
   const esNoVigente = ['in', TITULO, ['literal', noVigentes]];
   const esSel       = ['==', TITULO, sel];
@@ -210,7 +226,7 @@ export const actualizarCapaConcesiones = (mapa, elementos, tituloSeleccionado = 
  */
 export const obtenerCapasClicConcesiones = (mapa) => {
   if (!mapa) return [];
-  return [CONCESIONES_FILL_ID, ...(capasConcesionDelEstilo.get(mapa) || [])]
+  return [CONCESIONES_FILL_ID, ...(capasConcesionDelEstilo.get(mapa) || []).map(c => c.id)]
     .filter(id => { try { return !!mapa.getLayer(id); } catch { return false; } });
 };
 
