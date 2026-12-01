@@ -285,6 +285,8 @@ const Mapa = memo(({
   const elementosRef                = useRef(elementosFiltrados);
   const onSeleccionarRef            = useRef(onSeleccionarElemento);
   const seleccionadoRef             = useRef(elementoSeleccionado);
+  // Punto donde se dio clic sobre el polígono de una concesión: { titulo, coords }
+  const puntoClic                   = useRef(null);
   elementosRef.current     = elementosFiltrados;
   onSeleccionarRef.current = onSeleccionarElemento;
   seleccionadoRef.current  = elementoSeleccionado;
@@ -387,10 +389,18 @@ const Mapa = memo(({
 
       // ── Polígonos de concesiones mineras ──
       agregarCapaConcesiones(mapa.current);
-      configurarEventosConcesiones(mapa.current, (titulo) => {
+      configurarEventosConcesiones(mapa.current, (titulo, coordsClic) => {
         const concesion = elementosRef.current.find(e =>
           e.tipo !== 'orden_exploracion' && Number(e.titulo) === titulo
         );
+        puntoClic.current = concesion ? { titulo, coords: coordsClic } : null;
+
+        // Si ya estaba seleccionada, solo se mueve al nuevo punto del clic
+        const sel = seleccionadoRef.current;
+        if (concesion && sel && sel.tipo !== 'orden_exploracion' && Number(sel.titulo) === titulo) {
+          navegarAElemento(concesion);
+          return;
+        }
         // desdeMapa: abre el panel con la información de la concesión
         if (concesion) onSeleccionarRef.current(concesion, { desdeMapa: true });
       });
@@ -528,9 +538,21 @@ const Mapa = memo(({
     const esOrden = elemento.tipo === 'orden_exploracion';
     const encuadre = esOrden ? null : obtenerEncuadreConcesion(elemento.titulo);
 
+    // Si se llegó dando clic en el polígono, se va al punto exacto del clic
+    const clic = !esOrden && puntoClic.current?.titulo === Number(elemento.titulo)
+      ? puntoClic.current.coords
+      : null;
+    puntoClic.current = null;
+
     if (esOrden && elemento.coordenadasPoligono?.length > 0) {
       ajustarVistaAPoligono(mapa.current, elemento.coordenadasPoligono, 80);
       resaltarPoligono(mapa.current, elemento.num_orden);
+    } else if (clic) {
+      mapa.current.flyTo({
+        center: clic,
+        zoom: Math.max(mapa.current.getZoom(), NIVELES_ZOOM.concesion),
+        duration: 1500
+      });
     } else if (encuadre) {
       // Concesión con polígono: se encuadra el dibujo completo
       mapa.current.fitBounds(encuadre.bounds, {
@@ -546,7 +568,7 @@ const Mapa = memo(({
       });
       if (esOrden) quitarResaltadoPoligonos(mapa.current);
     }
-    mostrarPopupCoordenadas(elemento, encuadre?.centro);
+    mostrarPopupCoordenadas(elemento, clic || encuadre?.centro);
   }, [mostrarPopupCoordenadas]);
 
   useEffect(() => {

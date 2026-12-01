@@ -246,6 +246,7 @@ export const configurarEventosConcesiones = (mapa, onClick) => {
     const titulo = features
       .map(f => Number(f.properties?.[CAMPO_TITULO]))
       .find(t => Number.isFinite(t) && t > 0);
-    if (titulo != null) onClick(titulo);
+    // Se envía también el punto exacto donde se dio clic
+    if (titulo != null) onClick(titulo, [e.lngLat.lng, e.lngLat.lat]);
   });
 };
